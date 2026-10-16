@@ -12,19 +12,19 @@ Três caminhos, do mais simples ao mais técnico. Escolha um:
 
 ## 1. Extensão `.mcpb` (Claude Desktop)
 
-[**Baixar `compras.mcpb`**](https://github.com/opedrosoares/MCP_Compras/releases/latest/download/compras.mcpb) — o link aponta sempre para a versão mais recente.
+[**Baixar `compras.mcpb`**](https://gitlab.com/opedrosoares/MCP_Compras/-/releases/permalink/latest/downloads/compras.mcpb) — o link aponta sempre para a versão mais recente.
 
 1. Baixe o arquivo.
 2. Abra com **duplo-clique**. O Claude Desktop reconhece o formato e instala.
 3. Pronto. Não há chave de API para preencher, nem Python para instalar.
 
-São 23 KB e nada roda na sua máquina além de uma ponte de rede — o porquê está em
+São 17 KB e nada roda na sua máquina além de uma ponte de rede — o porquê está em
 [Como funciona a extensão `.mcpb`](extensao-mcpb.md).
 
 Prefere gerar o arquivo a partir do código-fonte?
 
 ```bash
-git clone https://github.com/opedrosoares/MCP_Compras.git
+git clone https://gitlab.com/opedrosoares/MCP_Compras.git
 cd MCP_Compras
 python3 build_mcpb.py     # gera dist/compras.mcpb
 open dist/compras.mcpb    # macOS — no Windows/Linux, duplo-clique no arquivo
@@ -38,7 +38,7 @@ usar a sua própria chave do Portal da Transparência. Nesses casos, use o camin
 ## 2. Local via `uv` (Claude Code, Cursor, desenvolvimento)
 
 ```bash
-git clone https://github.com/opedrosoares/MCP_Compras.git
+git clone https://gitlab.com/opedrosoares/MCP_Compras.git
 cd MCP_Compras
 uv sync
 uv run compras-mcp

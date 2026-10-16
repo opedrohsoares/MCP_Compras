@@ -23,16 +23,16 @@ fornecedor, benchmark entre órgãos.
 
 ## Instalar em 1 minuto (Claude Desktop)
 
-1. [**Baixe o `compras.mcpb`**](https://github.com/opedrosoares/MCP_Compras/releases/latest/download/compras.mcpb)
+1. [**Baixe o `compras.mcpb`**](https://gitlab.com/opedrosoares/MCP_Compras/-/releases/permalink/latest/downloads/compras.mcpb)
 2. Abra o arquivo com **duplo-clique** — o Claude Desktop instala sozinho
 3. Comece a perguntar
 
-São 23 KB e **nada é instalado na sua máquina**: nem Python, nem chave de API, nem configuração.
+São 17 KB e **nada é instalado na sua máquina**: nem Python, nem chave de API, nem configuração.
 
 [![Pesquisa de preços para ETP em 1 minuto | MCP Compras.gov.br](https://img.youtube.com/vi/ERIxOW1UyzA/hqdefault.jpg)](https://youtu.be/ERIxOW1UyzA)
 
 > Usa **Claude Code**, **Cursor**, ou quer rodar o servidor você mesmo?
-> O [guia de instalação](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/instalacao.md) tem os três caminhos.
+> O [guia de instalação](docs/instalacao.md) tem os três caminhos.
 
 ## O que dá para fazer
 
@@ -46,7 +46,7 @@ São 23 KB e **nada é instalado na sua máquina**: nem Python, nem chave de API
 | **Acompanhar contratos vigentes** | *"Quais contratos vencem em 90 dias e quais tiveram aditivo?"* — vigência, aditivos, fiscais, empenhos |
 
 Os passos por trás de cada um estão em
-[Exemplos de uso](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/exemplos.md).
+[Exemplos de uso](docs/exemplos.md).
 
 ## O que vem dentro
 
@@ -59,24 +59,24 @@ Transparência (CGU)**, **Comprasnet Contratos** e **BrasilAPI/Receita**. Só a 
 chave — gratuita, e apenas para quem roda o próprio servidor.
 
 Catálogo completo em
-[Tools, prompts e resources](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/ferramentas.md).
+[Tools, prompts e resources](docs/ferramentas.md).
 
 ## Documentação
 
 | Página | Para quê |
 |--------|----------|
-| [Instalação](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/instalacao.md) | Os três caminhos, conexão com clientes MCP e requisitos |
-| [Como funciona a extensão `.mcpb`](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/extensao-mcpb.md) | O que o bundle de 23 KB faz, e por que não instala nada |
-| [Configuração](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/configuracao.md) | Variáveis de ambiente e a chave gratuita da CGU |
-| [Deploy remoto (Railway)](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/deploy-railway.md) | Subir a sua própria instância, passo a passo |
-| [Tools, prompts e resources](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/ferramentas.md) | Catálogo completo e fontes de dados |
-| [Exemplos de uso](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/exemplos.md) | Fluxos reais, passo a passo |
-| [Qualidade das APIs públicas](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/qualidade-das-apis.md) | Diagnóstico do upstream, com causa raiz e contorno |
-| [Arquitetura](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/arquitetura.md) | Padrões internos, cache, LGPD, testes de contrato |
+| [Instalação](docs/instalacao.md) | Os três caminhos, conexão com clientes MCP e requisitos |
+| [Como funciona a extensão `.mcpb`](docs/extensao-mcpb.md) | O que o bundle de 17 KB faz, e por que não instala nada |
+| [Configuração](docs/configuracao.md) | Variáveis de ambiente e a chave gratuita da CGU |
+| [Deploy remoto (Railway)](docs/deploy-railway.md) | Subir a sua própria instância, passo a passo |
+| [Tools, prompts e resources](docs/ferramentas.md) | Catálogo completo e fontes de dados |
+| [Exemplos de uso](docs/exemplos.md) | Fluxos reais, passo a passo |
+| [Qualidade das APIs públicas](docs/qualidade-das-apis.md) | Diagnóstico do upstream, com causa raiz e contorno |
+| [Arquitetura](docs/arquitetura.md) | Padrões internos, cache, LGPD, testes de contrato |
 
-Também: [Changelog](https://github.com/opedrosoares/MCP_Compras/blob/main/CHANGELOG.md) ·
-[Roadmap](https://github.com/opedrosoares/MCP_Compras/blob/main/ROADMAP.md) ·
-[Issues upstream](https://github.com/opedrosoares/MCP_Compras/blob/main/ISSUES_UPSTREAM.md)
+Também: [Changelog](CHANGELOG.md) ·
+[Roadmap](ROADMAP.md) ·
+[Issues upstream](ISSUES_UPSTREAM.md)
 
 ## Perguntas frequentes
 
@@ -96,13 +96,13 @@ a LGPD.
 **Alguma consulta voltou vazia. É bug?** Peça `compras_healthcheck` ao assistente: em ~30s ele
 testa cada API e diz qual está fora do ar. As limitações já conhecidas do upstream estão
 documentadas em
-[Qualidade das APIs públicas](https://github.com/opedrosoares/MCP_Compras/blob/main/docs/qualidade-das-apis.md).
+[Qualidade das APIs públicas](docs/qualidade-das-apis.md).
 
 ## Contribuir
 
 Issues e pull requests são bem-vindos. Bugs que estão do lado das APIs do governo — e não deste
 servidor — ficam catalogados, com reprodução, em
-[`ISSUES_UPSTREAM.md`](https://github.com/opedrosoares/MCP_Compras/blob/main/ISSUES_UPSTREAM.md),
+[`ISSUES_UPSTREAM.md`](ISSUES_UPSTREAM.md),
 prontos para envio aos órgãos mantenedores.
 
 ## Licença
@@ -113,7 +113,7 @@ MIT — veja [LICENSE](LICENSE).
 
 **v0.4.0** — 100 tools + 6 prompts + 6 resources, em produção (Railway + Redis). Cada release
 recente foi validada em bateria de testes ponta a ponta contra o ambiente de produção, não apenas
-local — ver [Changelog](https://github.com/opedrosoares/MCP_Compras/blob/main/CHANGELOG.md).
+local — ver [Changelog](CHANGELOG.md).
 
 <!-- Prova de propriedade do MCP Registry oficial: o validador procura este
      token na long_description publicada no PyPI. Não remover. -->

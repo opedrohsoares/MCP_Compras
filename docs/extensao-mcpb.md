@@ -1,6 +1,6 @@
 # Como funciona a extensão `.mcpb`
 
-[**Baixar `compras.mcpb`**](https://github.com/opedrosoares/MCP_Compras/releases/latest/download/compras.mcpb) — 23 KB, cinco arquivos, zero dependências.
+[**Baixar `compras.mcpb`**](https://gitlab.com/opedrosoares/MCP_Compras/-/releases/permalink/latest/downloads/compras.mcpb) — 17 KB, cinco arquivos, zero dependências.
 
 **Instalação e primeiro uso em vídeo:**
 
@@ -13,7 +13,7 @@ hospedado. O que vai dentro dele é `manifest.json`, `bridge.js`, ícone, README
 
 ```
 Claude Desktop  ──stdio──▶  bridge.js  ──HTTPS (Streamable HTTP)──▶  mcp-compras.up.railway.app/mcp
- (Node embutido)             23 KB, 0 deps                                        │
+ (Node embutido)             17 KB, 0 deps                                        │
                                                                                   ▼
                                         Dados Abertos · PNCP · CGU · Comprasnet · BrasilAPI
 ```

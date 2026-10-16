@@ -3,7 +3,7 @@
 | Página | Para quê |
 |--------|----------|
 | [Instalação](instalacao.md) | Os três caminhos (extensão, local, remoto), conexão com clientes MCP e requisitos |
-| [Como funciona a extensão `.mcpb`](extensao-mcpb.md) | O que o bundle de 23 KB faz, e por que não instala nada |
+| [Como funciona a extensão `.mcpb`](extensao-mcpb.md) | O que o bundle de 17 KB faz, e por que não instala nada |
 | [Configuração](configuracao.md) | Variáveis de ambiente e a chave gratuita do Portal da Transparência |
 | [Deploy remoto (Railway)](deploy-railway.md) | Subir a sua própria instância, passo a passo |
 | [Tools, prompts e resources](ferramentas.md) | Catálogo completo das 100 tools e das fontes de dados |

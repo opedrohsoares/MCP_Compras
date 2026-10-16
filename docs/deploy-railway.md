@@ -33,7 +33,7 @@ railway login
 ## 4. Clonar o repositório
 
 ```bash
-git clone https://github.com/opedrosoares/MCP_Compras.git
+git clone https://gitlab.com/opedrosoares/MCP_Compras.git
 cd MCP_Compras
 ```
 
