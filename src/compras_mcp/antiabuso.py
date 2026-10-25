@@ -12,9 +12,14 @@ teto no que um cliente sozinho, ou todos juntos, conseguem consumir:
 - `GET /mcp` recusado com 405: em modo stateless o servidor não oferece o
   canal servidor → cliente, e sem isso o GET fica pendurado para sempre.
 
-O IP do cliente vem do último valor de `X-Forwarded-For`, que é o que a
-borda (Railway ou Caddy) acrescenta — os valores à esquerda são do cliente e
-podem ser forjados. IPv6 é agrupado por /64.
+O IP do cliente vem de `X-Real-IP`, que a borda do Railway sobrescreve
+(conferido em produção: o valor mandado pelo cliente é descartado). Atrás de
+outra borda, aponte `ANTIABUSO_CABECALHO_IP` para o cabeçalho que ela
+controla; de cabeçalhos com lista, como `X-Forwarded-For`, vale o último
+valor, o único que o cliente não forja. Sem o cabeçalho, vale o peer da
+conexão — que atrás do proxy do Railway muda a cada conexão, e por isso o
+padrão não pode ser `X-Forwarded-For`, que o Railway não manda. IPv6 é
+agrupado por /64.
 
 Redes compartilhadas por muitos usuários (o conector do claude.ai sai das
 faixas da Anthropic) recebem os limites por IP multiplicados por um fator,
@@ -75,7 +80,7 @@ class Limites:
     redes_compartilhadas: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = field(
         default_factory=lambda: _parse_redes(_REDES_COMPARTILHADAS_PADRAO)
     )
-    cabecalho_ip: str = "x-forwarded-for"
+    cabecalho_ip: str = "x-real-ip"
 
     @classmethod
     def from_env(cls) -> Limites:
@@ -93,9 +98,7 @@ class Limites:
             redes_compartilhadas=_parse_redes(
                 os.environ.get("ANTIABUSO_REDES_COMPARTILHADAS", _REDES_COMPARTILHADAS_PADRAO)
             ),
-            cabecalho_ip=os.environ.get("ANTIABUSO_CABECALHO_IP", "x-forwarded-for")
-            .strip()
-            .lower(),
+            cabecalho_ip=os.environ.get("ANTIABUSO_CABECALHO_IP", "x-real-ip").strip().lower(),
         )
 
 

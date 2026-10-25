@@ -14,7 +14,8 @@ Para quem vai ler o código, contribuir ou auditar o comportamento do servidor.
   frente do FastMCP com limite de requisições e de `tools/call` por IP (minuto e hora), teto global
   por minuto, fila de tools simultâneas, teto de corpo e de conexões. Limite em `tools/call` volta
   como resultado de tool com `isError` (o modelo lê e avisa o usuário); os demais, como HTTP 429
-  com `Retry-After`. O IP é o último valor de `X-Forwarded-For`. Valores em
+  com `Retry-After`. O IP vem do `X-Real-IP`, que a borda do Railway sobrescreve
+  (`ANTIABUSO_CABECALHO_IP` muda o cabeçalho para outras bordas). Valores em
   [Configuração](configuracao.md).
 - Tools ficam em `src/compras_mcp/tools/<dominio>.py`, uma por domínio funcional, registradas com
   `@mcp.tool`. Naming: `compras_<dominio>_<verbo>_<recurso>` (ex.: `compras_arp_saldo_item`).

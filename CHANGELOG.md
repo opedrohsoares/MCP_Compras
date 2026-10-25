@@ -33,7 +33,9 @@ memória que o servidor desperdiçava.
   espera, para o modelo ler e avisar o usuário; os demais, como HTTP 429
   com `Retry-After`. IPs da faixa de saída da Anthropic (conector do
   claude.ai, muitos usuários por IP) ganham limites 10× maiores. O IP vem
-  do último valor de `X-Forwarded-For`, o único que o cliente não forja.
+  do `X-Real-IP`, que a borda do Railway sobrescreve (conferido em
+  produção com cabeçalhos forjados); atrás de outra borda, configurável por
+  `ANTIABUSO_CABECALHO_IP`, valendo o último valor de listas.
   Tudo configurável por `ANTIABUSO_*`; o log registra só a rede /24.
 - **`tests/test_antiabuso.py`** — 15 testes, incluindo o app HTTP real do
   FastMCP atrás do middleware.

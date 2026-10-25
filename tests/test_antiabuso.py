@@ -97,6 +97,17 @@ def test_ip_do_cliente_usa_o_ultimo_valor_do_cabecalho() -> None:
     )
 
 
+def test_padrao_e_x_real_ip_do_railway() -> None:
+    # O Railway manda o IP em X-Real-IP e não manda X-Forwarded-For; sem o
+    # cabeçalho certo, a chave vira o IP do proxy, que muda a cada conexão.
+    assert Limites().cabecalho_ip == "x-real-ip"
+    scope = {
+        "headers": [(b"x-real-ip", b"189.6.9.195"), (b"x-forwarded-for", b"6.6.6.6")],
+        "client": ("100.64.0.3", 1),
+    }
+    assert ip_do_cliente(scope, Limites().cabecalho_ip) == "189.6.9.195"
+
+
 def test_chave_agrupa_ipv6_por_64_e_mascara_para_o_log() -> None:
     assert chave_do_ip("2001:db8:1:2:aaaa::1") == chave_do_ip("2001:db8:1:2:bbbb::9")
     assert chave_do_ip("2001:db8:1:2::1") != chave_do_ip("2001:db8:1:3::1")
@@ -132,7 +143,12 @@ async def test_requisicoes_por_ip_viram_429_com_retry_after() -> None:
 
 
 async def test_limite_de_ip_nao_se_burla_forjando_x_forwarded_for() -> None:
-    app = Antiabuso(_app_eco, Limites(requisicoes_por_minuto_ip=2), relogio=_Relogio())
+    # Atrás de uma borda que acrescenta ao X-Forwarded-For (Caddy, Nginx).
+    app = Antiabuso(
+        _app_eco,
+        Limites(requisicoes_por_minuto_ip=2, cabecalho_ip="x-forwarded-for"),
+        relogio=_Relogio(),
+    )
     async with _cliente(app) as cliente:
         codigos = [
             (
@@ -180,12 +196,8 @@ async def test_limite_por_hora_e_global() -> None:
     app = Antiabuso(_app_eco, Limites(tools_por_minuto_global=2), relogio=_Relogio())
     async with _cliente(app) as cliente:
         for i in range(2):
-            await cliente.post(
-                "/mcp", json=_tool_call(i), headers={"x-forwarded-for": f"8.8.8.{i}"}
-            )
-        resposta = await cliente.post(
-            "/mcp", json=_tool_call(9), headers={"x-forwarded-for": "8.8.4.4"}
-        )
+            await cliente.post("/mcp", json=_tool_call(i), headers={"x-real-ip": f"8.8.8.{i}"})
+        resposta = await cliente.post("/mcp", json=_tool_call(9), headers={"x-real-ip": "8.8.4.4"})
     assert "limite total" in resposta.json()["result"]["content"][0]["text"]
 
 
@@ -195,7 +207,7 @@ async def test_rede_compartilhada_ganha_fator() -> None:
         Limites(tools_por_minuto_ip=1, fator_rede_compartilhada=3),
         relogio=_Relogio(),
     )
-    cabecalho = {"x-forwarded-for": "160.79.106.161"}  # faixa da Anthropic
+    cabecalho = {"x-real-ip": "160.79.106.161"}  # faixa da Anthropic
     async with _cliente(app) as cliente:
         textos = [
             (await cliente.post("/mcp", json=_tool_call(i), headers=cabecalho)).content
