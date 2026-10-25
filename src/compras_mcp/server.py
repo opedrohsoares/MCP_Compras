@@ -20,7 +20,9 @@ from typing import Annotated, Any, Literal
 
 import structlog
 from pydantic import Field
+from starlette.middleware import Middleware
 
+from compras_mcp.antiabuso import Antiabuso, Limites
 from compras_mcp.config import get_settings
 from compras_mcp.logging_setup import configure_logging
 from compras_mcp.mcp_instance import SOMENTE_LEITURA, mcp
@@ -232,6 +234,7 @@ def main() -> None:
     port_env = os.environ.get("PORT", "").strip()
     if port_env:
         port = int(port_env)
+        limites = Limites.from_env()
         log.info(
             "compras_mcp.startup",
             transport="http",
@@ -239,8 +242,22 @@ def main() -> None:
             port=port,
             transparencia_configured=bool(settings.transparencia_api_key),
             redis_configured=bool(settings.redis_url),
+            antiabuso=limites.ativo,
         )
-        mcp.run(transport="http", host="0.0.0.0", port=port)
+        # Stateless: nenhuma tool usa sessão, e no modo com sessão cada
+        # `initialize` deixava ~65 KB presos para sempre (o SDK não expira
+        # sessão por padrão) — robôs de catálogo fazem milhares por dia.
+        mcp.run(
+            transport="http",
+            host="0.0.0.0",
+            port=port,
+            stateless_http=True,
+            middleware=[Middleware(Antiabuso, limites=limites)],
+            uvicorn_config={
+                "limit_concurrency": limites.conexoes_max,
+                "timeout_keep_alive": 5,
+            },
+        )
     else:
         log.info(
             "compras_mcp.startup",

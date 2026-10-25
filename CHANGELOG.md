@@ -4,6 +4,40 @@ Todas as mudanças notáveis. Cada release foi descoberto em bateria E2E
 real contra o servidor em produção (Railway + Redis) e validado por
 probe direto ao upstream antes do fix.
 
+## [0.4.1] — 2026-10-25
+
+O servidor público é gratuito e a hospedagem é paga por uso de memória e
+CPU. Esta versão põe teto no que os clientes conseguem consumir e corta a
+memória que o servidor desperdiçava.
+
+### Changed
+
+- **Transporte HTTP stateless.** No modo com sessão, cada `initialize`
+  deixava ~65 KB presos para sempre: o SDK do MCP não expira sessão por
+  padrão, e robôs de catálogo e de verificação fazem milhares de
+  `initialize` por dia sem nunca fechar. O processo em produção estava em
+  660 MB; stateless, fica em ~110 MB e não cresce (300 `initialize`
+  seguidos: +0,1 MB, antes +19 MB). Nenhuma tool usa estado de sessão.
+- **`GET /mcp` responde 405.** Em modo stateless o servidor não oferece o
+  canal servidor → cliente, e sem a recusa o GET ficava pendurado. A ponte
+  `.mcpb` já desliga o canal ao ver 405 — o que também acaba com o laço de
+  reconexão que mandava ~2,8 GET/s (409/404) das extensões instaladas.
+
+### Added
+
+- **Antiabuso no transporte HTTP** (`src/compras_mcp/antiabuso.py`):
+  limite de requisições por IP (120/min), de `tools/call` por IP (30/min e
+  400/h) e global (300/min), no máximo 6 tools simultâneas com fila de
+  20 s, corpo do POST até 128 KB e até 64 conexões abertas. Limite em
+  `tools/call` volta como resultado de tool com `isError` e o tempo de
+  espera, para o modelo ler e avisar o usuário; os demais, como HTTP 429
+  com `Retry-After`. IPs da faixa de saída da Anthropic (conector do
+  claude.ai, muitos usuários por IP) ganham limites 10× maiores. O IP vem
+  do último valor de `X-Forwarded-For`, o único que o cliente não forja.
+  Tudo configurável por `ANTIABUSO_*`; o log registra só a rede /24.
+- **`tests/test_antiabuso.py`** — 15 testes, incluindo o app HTTP real do
+  FastMCP atrás do middleware.
+
 ## [0.4.0] — 2026-09-09
 
 O `.mcpb` publicado não instalava: o Claude Desktop mostrava `Server

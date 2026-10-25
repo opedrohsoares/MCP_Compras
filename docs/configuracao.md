@@ -11,6 +11,22 @@ extensão só fala com o endpoint, e o único campo que ela expõe é a URL dele
 | `INCLUIR_CPF_COMPLETO` | Não | `false` (padrão): CPFs de servidores são mascarados (`123.***.***-45`). `true` retorna completo — use com critério (LGPD). |
 | `LOG_LEVEL` | Não | `DEBUG`, `INFO` (padrão), `WARNING` ou `ERROR`. |
 | `COMPRASNET_BEARER_TOKEN` | Não | Reservado para v2 (rotas autenticadas do Comprasnet Contratos via login gov.br). Sem efeito na v1. |
+| `ANTIABUSO_*` | Não | Limites de uso do transporte HTTP (por IP e global). Os padrões valem para o servidor público; quem hospeda a própria instância pode subir ou desligar (`ANTIABUSO_ATIVO=false`). Lista completa no `.env.example`. |
+
+## Limites do servidor público
+
+O endpoint hospedado é gratuito e mantido por uma pessoa, então tem tetos de uso:
+
+| Limite | Valor |
+|--------|-------|
+| Consultas (`tools/call`) por IP | 30 por minuto, 400 por hora |
+| Consultas somando todos os usuários | 300 por minuto |
+| Consultas rodando ao mesmo tempo | 6 (as demais esperam até 20 s) |
+| Requisições HTTP por IP | 120 por minuto |
+
+O conector do claude.ai chega por IPs compartilhados da Anthropic, e para eles os limites por IP
+são 10 vezes maiores. Passando de um limite, a consulta volta com uma mensagem dizendo quanto
+esperar. Para uso intenso, rode a sua própria instância ([Instalação](instalacao.md)).
 
 ## Como obter a chave do Portal da Transparência
 
