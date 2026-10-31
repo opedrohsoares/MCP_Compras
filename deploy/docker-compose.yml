@@ -1,0 +1,60 @@
+# MCP Compras Públicas (https://compras-publicas.dadosabertos.dev/mcp) na VPS Hostinger
+# KVM4. Migrado do Railway em 2026-10-31. Use sempre pelo compose.sh.
+# Código: extraído deste repositório (/home/lab/MCP_Compras) pelo deploy.sh.
+# Sem banco e sem volume: o servidor é stateless e o Redis é só cache.
+name: mcp-compras
+
+services:
+  app:
+    build:
+      context: /srv/mcp-compras/app
+      dockerfile: Dockerfile
+    image: mcp-compras-app:atual
+    restart: unless-stopped
+    # No Railway, depois do HTTP stateless (v0.4.1): ~100 MB; teto de lá era 0,5 GB.
+    mem_limit: 512m
+    memswap_limit: 512m
+    init: true
+    # TRANSPARENCIA_API_KEY e REDIS_URL (com a senha do Redis).
+    env_file: [/srv/mcp-compras/env/app.env]
+    environment:
+      # PORT ligado = modo HTTP stateless com antiabuso (server.py).
+      PORT: "8000"
+      # O Caddy SOBRESCREVE o X-Real-IP com o IP da conexão (ou com o IP repassado
+      # pelo proxy do Railway, quando ele prova a origem pelo segredo). Ver o
+      # Caddyfile.mcp-compras e src/compras_mcp/antiabuso.py.
+      ANTIABUSO_CABECALHO_IP: x-real-ip
+    ports: ["127.0.0.1:8200:8000"]
+    networks: [compras]
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Não há rota de saúde; GET /mcp responde 405 de propósito (modo stateless),
+      # o que basta para provar que o uvicorn e o middleware estão de pé.
+      test: ["CMD", "python", "-c", "import urllib.request as u,urllib.error as e,sys\ntry: u.urlopen('http://127.0.0.1:8000/mcp', timeout=5)\nexcept e.HTTPError as x: sys.exit(0 if x.code == 405 else 1)\nsys.exit(1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  redis:
+    image: redis:8.2.9
+    restart: unless-stopped
+    # Mesmo teto do Railway (maxmemory 128mb, LRU). Sem persistência: é cache.
+    mem_limit: 192m
+    memswap_limit: 192m
+    # Com senha: qualquer usuário do host alcança o IP do contêiner na rede docker,
+    # e cache aberto permitiria servir dado de compras forjado.
+    env_file: [/srv/mcp-compras/env/redis.env]
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru"]
+    networks: [compras]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  compras:

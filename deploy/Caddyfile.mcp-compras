@@ -1,0 +1,50 @@
+# MCP Compras Públicas, migrado do Railway em 2026-10-31. Pilha em /srv/mcp-compras.
+# Acrescentar ao fim do /etc/caddy/Caddyfile da VPS e dar `systemctl restart caddy`
+# (o reload falha calado: `admin off`).
+#
+# Sem `import protected`: o servidor é público e gratuito; o antiabuso do app limita
+# por IP, e o IP que ele lê é o X-Real-IP que este bloco SOBRESCREVE:
+# - quem chega direto: o IP da conexão ({remote_host});
+# - quem chega pelo proxy que ficou no Railway (mcp-compras.up.railway.app, endereço
+#   fixo na extensão .mcpb e no conector do claude.ai): o IP que o proxy repassa em
+#   X-Cliente-IP, SÓ quando vem junto o X-Proxy-Secret certo. Sem isso, todos os
+#   clientes do endereço antigo cairiam num balde só (o IP de saída do Railway) e o
+#   conector do claude.ai perderia o fator da faixa da Anthropic.
+#
+# O segredo NÃO fica aqui (este arquivo é legível por todos na VPS): o matcher
+# @via_railway mora em /etc/caddy/segredos/mcp-compras-proxy.caddy (640 root:caddy):
+#   @via_railway {
+#   	header X-Proxy-Secret "<segredo>"
+#   	header_regexp X-Cliente-IP ^[0-9A-Fa-f:.]{2,45}$
+#   }
+# Sem X-Cliente-IP com cara de IP, o pedido cai no handle de baixo (IP da conexão).
+# O mesmo valor é a variável PROXY_SEGREDO do serviço mcp-compras no Railway.
+# X-Proxy-Secret já é apagado do access.log pelo snippet (logged).
+(mcp_compras_upstream) {
+	reverse_proxy 127.0.0.1:8200 {
+		header_up -X-Proxy-Secret
+		header_up -X-Cliente-IP
+		lb_try_duration 10s
+		lb_try_interval 250ms
+	}
+}
+
+compras-publicas.dadosabertos.dev {
+	import logged
+	import /etc/caddy/segredos/mcp-compras-proxy.caddy
+
+	# O app recusa corpo acima de 128 KB (413); isto só corta antes.
+	request_body {
+		max_size 256KB
+	}
+
+	handle @via_railway {
+		request_header X-Real-IP {header.X-Cliente-IP}
+		import mcp_compras_upstream
+	}
+
+	handle {
+		request_header X-Real-IP {remote_host}
+		import mcp_compras_upstream
+	}
+}
