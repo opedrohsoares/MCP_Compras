@@ -18,7 +18,7 @@ dono=mcpcompras
 C="$base/deploy/compose.sh"
 G=(git -c safe.directory="$repo" -C "$repo")
 commit="${1:-HEAD}"
-sha="$("${G[@]}" rev-parse --short "$commit")"
+sha="$("${G[@]}" rev-parse --short "$commit^{commit}")"  # tag anotada -> commit
 
 rm -rf "$base/app.novo" && mkdir -p "$base/app.novo"
 "${G[@]}" archive --format=tar "$sha" | tar -x -C "$base/app.novo"
