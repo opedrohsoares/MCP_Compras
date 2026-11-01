@@ -70,6 +70,16 @@ class _Manipulador(BaseHTTPRequestHandler):
             self._responder_vazio(503)
             return
 
+        if self.estado["falhas_5xx_html"] > 0:  # página de erro da borda num restart
+            self.estado["falhas_5xx_html"] -= 1
+            pagina = b"<html><body>502 Bad Gateway</body></html>"
+            self.send_response(502)
+            self.send_header("content-type", "text/html")
+            self.send_header("content-length", str(len(pagina)))
+            self.end_headers()
+            self.wfile.write(pagina)
+            return
+
         if self.estado["invalidar_sessoes"]:
             self.estado["invalidar_sessoes"] = False
             self.estado["sessoes"].clear()
@@ -125,6 +135,7 @@ class ServidorFalso:
             "handshakes": 0,
             "deletes": 0,
             "falhas_5xx": 0,
+            "falhas_5xx_html": 0,
             "invalidar_sessoes": False,
             "modo_json": False,
         }
@@ -143,10 +154,32 @@ class ServidorFalso:
         self.http.server_close()
 
 
+class _Bloqueio(BaseHTTPRequestHandler):
+    """Firewall de rede corporativa (FortiGuard e afins): página HTML no lugar do MCP."""
+
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args) -> None:
+        pass
+
+    def do_POST(self) -> None:
+        self.server.acessos += 1  # type: ignore[attr-defined]
+        self.rfile.read(int(self.headers.get("content-length") or 0))
+        pagina = b"<html><body><h1>Web Page Blocked</h1></body></html>"
+        self.send_response(403)
+        self.send_header("content-type", "text/html; charset=utf-8")
+        self.send_header("content-length", str(len(pagina)))
+        self.end_headers()
+        self.wfile.write(pagina)
+
+
 class Ponte:
     """Sobe `bridge.js` como o Claude Desktop faria e conversa por stdio."""
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, reserva: str | None = None) -> None:
+        env = {"MCP_COMPRAS_URL": url, "PATH": "/usr/bin:/bin:/usr/local/bin"}
+        if reserva is not None:
+            env["MCP_COMPRAS_URL_RESERVA"] = reserva
         self.processo = subprocess.Popen(
             ["node", str(PONTE)],
             stdin=subprocess.PIPE,
@@ -154,7 +187,7 @@ class Ponte:
             stderr=subprocess.DEVNULL,
             text=True,
             bufsize=1,
-            env={"MCP_COMPRAS_URL": url, "PATH": "/usr/bin:/bin:/usr/local/bin"},
+            env=env,
         )
         self.recebidas: queue.Queue = queue.Queue()
         threading.Thread(target=self._ler, daemon=True).start()
@@ -245,6 +278,19 @@ def test_retenta_quando_o_servidor_devolve_5xx(servidor, ponte) -> None:
     assert "error" not in resposta
 
 
+def test_retenta_quando_a_borda_devolve_pagina_html_de_5xx(servidor, ponte) -> None:
+    """Num restart, a borda pode responder 502 com página HTML. Isso é o mesmo
+    5xx transitório de sempre, não firewall: retentar, não desistir."""
+    ponte.handshake()
+    servidor.estado["falhas_5xx_html"] = 1
+
+    ponte.enviar({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    resposta = ponte.receber()
+
+    assert "error" not in resposta
+    assert resposta["result"]["eco"] == "tools/list"
+
+
 def test_refaz_o_handshake_quando_a_sessao_expira(servidor, ponte) -> None:
     """Restart do servidor remoto invalida a sessão. A ponte reinicializa por
     baixo e repete a chamada — sem devolver ao cliente uma segunda resposta com
@@ -283,6 +329,65 @@ def test_avisa_o_cliente_quando_o_servidor_esta_inacessivel(servidor) -> None:
     assert resposta["id"] == 1
     assert resposta["error"]["code"] == -32001
     assert "servidor remoto" in resposta["error"]["message"]
+
+
+def _porta_fechada() -> str:
+    falso = ServidorFalso()
+    url = falso.url
+    falso.parar()
+    return url
+
+
+def test_usa_a_reserva_quando_o_endereco_principal_esta_fora(servidor) -> None:
+    """O endereço oficial pode estar fora do ar ou barrado na rede do usuário; o
+    outro endereço oficial atende o mesmo servidor, então a ponte passa para ele
+    no primeiro contato e fica nele até o fim."""
+    ponte = Ponte(_porta_fechada(), reserva=servidor.url)
+    try:
+        assert ponte.handshake()["result"]["protocolVersion"] == "2025-06-18"
+        ponte.enviar({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        resposta = ponte.receber()
+    finally:
+        ponte.parar()
+
+    assert resposta["result"] == {"eco": "tools/list", "sessao": "s1"}
+
+
+def test_usa_a_reserva_quando_a_rede_devolve_pagina_de_bloqueio(servidor) -> None:
+    """Firewall corporativo responde com HTML no lugar do MCP. Não é o servidor
+    recusando: é a rede, e o outro endereço pode passar."""
+    bloqueio = ThreadingHTTPServer(("127.0.0.1", 0), _Bloqueio)
+    bloqueio.acessos = 0  # type: ignore[attr-defined]
+    threading.Thread(target=bloqueio.serve_forever, daemon=True).start()
+    ponte = Ponte(f"http://127.0.0.1:{bloqueio.server_address[1]}/mcp", reserva=servidor.url)
+    try:
+        assert "result" in ponte.handshake()
+        ponte.enviar({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        resposta = ponte.receber()
+    finally:
+        ponte.parar()
+        bloqueio.shutdown()
+        bloqueio.server_close()
+
+    assert resposta["result"]["eco"] == "tools/list"
+    assert bloqueio.acessos == 1, "depois de trocar, a ponte voltou ao endereço bloqueado"
+
+
+def test_nao_troca_de_endereco_quando_o_principal_responde(servidor) -> None:
+    """A reserva é só para o primeiro contato que falha: com o principal no ar,
+    nada vai para ela."""
+    reserva = ServidorFalso()
+    ponte = Ponte(servidor.url, reserva=reserva.url)
+    try:
+        ponte.handshake()
+        ponte.enviar({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        ponte.receber()
+    finally:
+        ponte.parar()
+        reserva.parar()
+
+    assert servidor.estado["handshakes"] == 1
+    assert reserva.estado["recebidas"] == []
 
 
 def test_encerra_a_sessao_no_servidor_ao_sair(servidor, ponte) -> None:

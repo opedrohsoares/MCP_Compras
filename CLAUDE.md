@@ -140,8 +140,14 @@ nomeadas: `git push origin main`, `git push origin vX.Y.Z`.
   garante — `command: "python"` quebrava no macOS, que não tem esse binário no
   PATH. Mexeu no bridge? `pytest tests/test_mcpb_bridge.py` sobe ele como o
   Desktop sobe, contra um servidor MCP falso.
-- Railway: `Dockerfile` + `railway.toml` + `Procfile` configurados. Setar
-  `TRANSPARENCIA_API_KEY` e (opcional) plugar Redis.
+- **Produção (desde 2026-10-31): VPS própria**, `https://compras-publicas.dadosabertos.dev/mcp`.
+  Publicar = commitar e rodar, como root na VPS, `/srv/mcp-compras/deploy/deploy.sh [commit]` —
+  ver [deploy/README.md](deploy/README.md). O serviço `mcp-compras` do Railway virou só o
+  proxy de `deploy/railway-proxy`, que mantém vivo `mcp-compras.up.railway.app` (endereço
+  fixo na `.mcpb` v0.4.0 e nos conectores). **Nunca** dar `railway up` do repositório
+  inteiro nesse serviço: o proxy seria trocado pelo app, sem variáveis.
+- Railway para instâncias de terceiros: `Dockerfile` + `railway.toml` + `Procfile`
+  configurados. Setar `TRANSPARENCIA_API_KEY` e (opcional) plugar Redis.
 
 ### Release: só empurrar a tag
 

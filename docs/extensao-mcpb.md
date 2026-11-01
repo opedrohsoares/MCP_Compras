@@ -12,11 +12,16 @@ Desde a **v0.4.0** o bundle não carrega mais o servidor: ele é um *cliente* do
 hospedado. O que vai dentro dele é `manifest.json`, `bridge.js`, ícone, README e licença — nada mais.
 
 ```
-Claude Desktop  ──stdio──▶  bridge.js  ──HTTPS (Streamable HTTP)──▶  mcp-compras.up.railway.app/mcp
+Claude Desktop  ──stdio──▶  bridge.js  ──HTTPS (Streamable HTTP)──▶  compras-publicas.dadosabertos.dev/mcp
  (Node embutido)             17 KB, 0 deps                                        │
                                                                                   ▼
                                         Dados Abertos · PNCP · CGU · Comprasnet · BrasilAPI
 ```
+
+O servidor oficial roda num servidor próprio no Brasil. O endereço antigo,
+`mcp-compras.up.railway.app/mcp`, continua atendendo o mesmo servidor e é a **reserva** da
+ponte: se a rede do usuário barrar o endereço principal (há firewalls de órgão público que
+bloqueiam `*.dadosabertos.dev`), a extensão passa sozinha para o outro no primeiro contato.
 
 O `bridge.js` roda no **Node que já acompanha o Claude Desktop** — é o único runtime que o app
 garante no macOS e no Windows, e o formato `.mcpb` não tem um tipo "remoto" que dispensaria a
@@ -33,7 +38,8 @@ Além de repassar mensagens:
 |----------|---------------|
 | Resposta em SSE ou em `application/json` | aceita as duas formas do Streamable HTTP |
 | Servidor reiniciou e perdeu a sessão (HTTP 404) | refaz o handshake por baixo e repete a chamada |
-| Cold start, 5xx ou 429 | retenta com backoff |
+| Deploy em andamento, 5xx ou 429 | retenta com backoff |
+| Endereço oficial fora do ar ou barrado pela rede (página HTML de firewall) | no primeiro contato, passa para o outro endereço oficial |
 | Servidor inacessível | devolve erro JSON-RPC — a pergunta não fica pendurada |
 | Fim da conversa | `DELETE` da sessão, sem sessão órfã no servidor |
 
@@ -44,6 +50,8 @@ que sobe a ponte do mesmo jeito que o Claude Desktop sobe, contra um servidor MC
 
 Troque o campo **Endpoint do servidor MCP**, nas configurações da extensão, pela URL `/mcp` do
 seu deploy — veja [Deploy remoto (Railway)](deploy-railway.md). O padrão é o servidor público oficial.
+Com um endereço próprio a ponte não usa reserva: ela nunca manda as suas consultas para um
+servidor que você não escolheu.
 
 ## Vindo da v0.3.x
 

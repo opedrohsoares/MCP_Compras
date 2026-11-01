@@ -22,10 +22,13 @@
  * - resposta em `application/json` **ou** em `text/event-stream` (o FastMCP usa
  *   SSE por padrão, inclusive para responder uma única chamada);
  * - `Mcp-Session-Id`, propagado em todas as chamadas depois do handshake;
- * - sessão perdida (HTTP 404 depois de um restart do Railway): refaz o
+ * - sessão perdida (HTTP 404 depois de um restart do servidor): refaz o
  *   handshake por baixo e repete a chamada, sem o cliente perceber;
- * - erro de rede/5xx/429: retenta com backoff (cold start do Railway) e, se
+ * - erro de rede/5xx/429: retenta com backoff (deploy em andamento) e, se
  *   ainda assim falhar, devolve erro JSON-RPC — nunca deixa o pedido pendurado;
+ * - endereço oficial fora do ar ou barrado pela rede do usuário (firewall
+ *   corporativo devolvendo página HTML) no primeiro contato: passa para o
+ *   outro endereço oficial, que atende o mesmo servidor;
  * - fluxo GET do servidor -> cliente, para as notificações que não são resposta
  *   de ninguém (`notifications/tools/list_changed`, logging).
  */
@@ -35,31 +38,71 @@
 const http = require("node:http");
 const https = require("node:https");
 
-const ENDPOINT_PADRAO = "https://mcp-compras.up.railway.app/mcp";
-const ENDPOINT = (process.env.MCP_COMPRAS_URL || "").trim() || ENDPOINT_PADRAO;
+// Os dois endereços oficiais atendem o MESMO servidor: o segundo é o proxy que
+// ficou no Railway quando o servidor foi para a VPS (2026-10-31). Algumas redes
+// de órgão público barram *.dadosabertos.dev no firewall; por isso um é reserva
+// do outro.
+const ENDPOINT_PADRAO = "https://compras-publicas.dadosabertos.dev/mcp";
+const ENDPOINTS_OFICIAIS = [ENDPOINT_PADRAO, "https://mcp-compras.up.railway.app/mcp"];
+const ENDPOINT_CONFIGURADO = (process.env.MCP_COMPRAS_URL || "").trim() || ENDPOINT_PADRAO;
+
+// Reserva: MCP_COMPRAS_URL_RESERVA manda quando definida (vazia desliga). Sem
+// ela, quem usa um endereço oficial tem o outro de reserva, e quem aponta para
+// a própria instância fica sem — trocar de servidor por conta própria seria
+// mandar as perguntas do usuário para onde ele não escolheu.
+function reservaPadrao() {
+  if (process.env.MCP_COMPRAS_URL_RESERVA !== undefined) {
+    return process.env.MCP_COMPRAS_URL_RESERVA.trim();
+  }
+  const posicao = ENDPOINTS_OFICIAIS.indexOf(ENDPOINT_CONFIGURADO);
+  return posicao === -1 ? "" : ENDPOINTS_OFICIAIS[1 - posicao];
+}
 
 // Teto por inatividade do socket, não pelo tempo total: tools compostas
 // (dossiê de ARP, perfil de fornecedor) somam vários segundos de upstream e o
 // SSE pode ficar quieto entre um pedaço e outro.
 const TIMEOUT_INATIVIDADE_MS = 180_000;
+// No primeiro contato, com reserva à mão, não vale esperar 3 min por uma rede
+// que descarta os pacotes em silêncio: o initialize responde em menos de 1 s.
+const TIMEOUT_PRIMEIRO_CONTATO_MS = 15_000;
 const TENTATIVAS_REDE = 3;
 const BACKOFF_MS = [500, 2_000];
 
 // Delimitador de evento SSE: aceita \n\n, \r\n\r\n e \r\r (spec do EventSource).
 const FIM_DE_EVENTO = /\r\n\r\n|\n\n|\r\r/;
 
-let alvo;
-try {
-  alvo = new URL(ENDPOINT);
-} catch {
-  process.stderr.write(`[compras-mcp] MCP_COMPRAS_URL inválida: ${ENDPOINT}\n`);
+/** URL http(s) válida ou null. */
+function lerEndpoint(texto) {
+  try {
+    const url = new URL(texto);
+    return url.protocol === "https:" || url.protocol === "http:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+let ENDPOINT = ENDPOINT_CONFIGURADO;
+let alvo = lerEndpoint(ENDPOINT);
+if (!alvo) {
+  process.stderr.write(`[compras-mcp] MCP_COMPRAS_URL inválida (precisa ser http(s)): ${ENDPOINT}\n`);
   process.exit(1);
 }
-if (alvo.protocol !== "https:" && alvo.protocol !== "http:") {
-  process.stderr.write(`[compras-mcp] endpoint precisa ser http(s): ${ENDPOINT}\n`);
-  process.exit(1);
+let transporte = alvo.protocol === "http:" ? http : https;
+
+let reserva = reservaPadrao();
+if (reserva && !lerEndpoint(reserva)) {
+  process.stderr.write(`[compras-mcp] MCP_COMPRAS_URL_RESERVA inválida, ignorada: ${reserva}\n`);
+  reserva = "";
 }
-const transporte = alvo.protocol === "http:" ? http : https;
+
+/** Passa para o endereço de reserva (uma vez só). */
+function trocarParaReserva(motivo) {
+  log(`${ENDPOINT} indisponível (${motivo}); passando para ${reserva}`);
+  ENDPOINT = reserva;
+  alvo = lerEndpoint(reserva);
+  transporte = alvo.protocol === "http:" ? http : https;
+  reserva = "";
+}
 
 const USER_AGENT = "compras-mcpb-bridge (+https://github.com/opedrosoares/MCP_Compras)";
 
@@ -173,7 +216,7 @@ function repassar(texto) {
  * POST de uma mensagem JSON-RPC. Resolve quando a resposta termina; as
  * mensagens do servidor saem por `aoMensagem` conforme chegam.
  */
-function postar(corpo, aoMensagem) {
+function postar(corpo, aoMensagem, timeoutMs = TIMEOUT_INATIVIDADE_MS) {
   return new Promise((resolve, reject) => {
     const requisicao = transporte.request(
       opcoes("POST", {
@@ -199,8 +242,8 @@ function postar(corpo, aoMensagem) {
         resposta.on("error", reject);
       }
     );
-    requisicao.setTimeout(TIMEOUT_INATIVIDADE_MS, () => {
-      requisicao.destroy(new Error(`sem resposta em ${TIMEOUT_INATIVIDADE_MS / 1000}s`));
+    requisicao.setTimeout(timeoutMs, () => {
+      requisicao.destroy(new Error(`sem resposta em ${timeoutMs / 1000}s`));
     });
     requisicao.on("error", reject);
     requisicao.end(corpo);
@@ -252,13 +295,34 @@ async function encaminhar(texto, mensagem) {
 
   for (;;) {
     let jaEmitiu = false;
+    // A reserva só vale no primeiro contato: depois do handshake a sessão é de
+    // um endereço, e trocar no meio duplicaria ou perderia respostas.
+    const podeTrocar = ehInicializacao && Boolean(reserva);
     try {
-      const resposta = await postar(texto, (evento) => {
-        const objeto = repassar(evento);
-        if (!objeto) return;
-        jaEmitiu = true;
-        if (ehInicializacao) anotarNegociacao(objeto);
-      });
+      const resposta = await postar(
+        texto,
+        (evento) => {
+          const objeto = repassar(evento);
+          if (!objeto) return;
+          jaEmitiu = true;
+          if (ehInicializacao) anotarNegociacao(objeto);
+        },
+        podeTrocar ? TIMEOUT_PRIMEIRO_CONTATO_MS : TIMEOUT_INATIVIDADE_MS
+      );
+
+      // O servidor MCP nunca responde HTML: é a rede (firewall, portal cativo).
+      // 5xx com HTML é a página de erro da borda num restart: segue para o
+      // retry dos transitórios, mais abaixo.
+      const tipo = String(resposta.cabecalhos["content-type"] || "").toLowerCase();
+      if (tipo.includes("text/html") && resposta.status < 500) {
+        if (podeTrocar && !jaEmitiu) {
+          trocarParaReserva(`a rede devolveu uma página HTML, HTTP ${resposta.status}`);
+          tentativasRede = 0;
+          continue;
+        }
+        responderErro(id, `a rede devolveu uma página HTML no lugar do servidor (HTTP ${resposta.status}); um firewall pode estar bloqueando o endereço`);
+        return;
+      }
 
       // 404 com sessão ativa = o servidor reiniciou e não conhece mais a
       // sessão. Refaz o handshake por baixo e repete a chamada uma vez.
@@ -280,7 +344,7 @@ async function encaminhar(texto, mensagem) {
         return;
       }
 
-      // 5xx/429 são transitórios: cold start do Railway, deploy em andamento.
+      // 5xx/429 são transitórios: deploy ou restart em andamento.
       if (resposta.status >= 500 || resposta.status === 429) {
         throw new Error(`HTTP ${resposta.status}`);
       }
@@ -294,6 +358,11 @@ async function encaminhar(texto, mensagem) {
         // mensagens com o mesmo id.
         log(`stream interrompido depois de já ter respondido (${motivo})`);
         return;
+      }
+      if (podeTrocar) {
+        trocarParaReserva(motivo);
+        tentativasRede = 0;
+        continue;
       }
       tentativasRede += 1;
       if (tentativasRede >= TENTATIVAS_REDE) {
@@ -426,4 +495,4 @@ function encerrar() {
 
 for (const sinal of ["SIGINT", "SIGTERM"]) process.on(sinal, encerrar);
 
-log(`ponte ativa -> ${ENDPOINT}`);
+log(`ponte ativa -> ${ENDPOINT}${reserva ? ` (reserva: ${reserva})` : ""}`);

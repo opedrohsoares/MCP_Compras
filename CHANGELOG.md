@@ -1,8 +1,37 @@
 # Changelog — MCP Compras.gov.br
 
 Todas as mudanças notáveis. Cada release foi descoberto em bateria E2E
-real contra o servidor em produção (Railway + Redis) e validado por
-probe direto ao upstream antes do fix.
+real contra o servidor em produção (Railway + Redis até a v0.4.1;
+servidor próprio no Brasil desde a v0.4.2) e validado por probe direto
+ao upstream antes do fix.
+
+## [0.4.2] — 2026-10-31
+
+O servidor público saiu do Railway para um servidor próprio no Brasil.
+Nenhuma tool mudou.
+
+### Changed
+
+- **Endereço oficial: `https://compras-publicas.dadosabertos.dev/mcp`.**
+  O antigo, `https://mcp-compras.up.railway.app/mcp`, continua
+  funcionando: virou um proxy para o mesmo servidor, porque está fixo na
+  extensão v0.4.0 e nos conectores já cadastrados. Quem chega por ele
+  continua contado pelo próprio IP no antiabuso — o proxy repassa o IP,
+  e a borda só o aceita com um segredo compartilhado.
+- **`.mcpb` aponta para o endereço novo**, com o antigo de **reserva**:
+  se o primeiro contato falhar (rede fora, TLS, ou página HTML de
+  firewall — há redes de órgão público que barram `*.dadosabertos.dev`),
+  a ponte passa para o outro endereço oficial e fica nele. Com endereço
+  próprio configurado, não há reserva. `server.json` lista os dois.
+
+### Added
+
+- **`deploy/`** — compose (app + Redis só de cache, com senha), script
+  de publicação com volta para a imagem anterior, bloco do Caddy e o
+  proxy do Railway. Ver `deploy/README.md`.
+- **3 testes da ponte** em `tests/test_mcpb_bridge.py`: reserva com o
+  principal fora, reserva com página de bloqueio, e nenhuma troca com o
+  principal no ar.
 
 ## [0.4.1] — 2026-10-25
 

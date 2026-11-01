@@ -111,7 +111,9 @@ MIT — veja [LICENSE](LICENSE).
 
 ## Status
 
-**v0.4.0** — 100 tools + 6 prompts + 6 resources, em produção (Railway + Redis). Cada release
+**v0.4.2** — 100 tools + 6 prompts + 6 resources, em produção num servidor próprio no Brasil, em
+`https://compras-publicas.dadosabertos.dev/mcp` (o endereço antigo, `https://mcp-compras.up.railway.app/mcp`,
+continua funcionando). Cada release
 recente foi validada em bateria de testes ponta a ponta contra o ambiente de produção, não apenas
 local — ver [Changelog](CHANGELOG.md).
 

@@ -1,7 +1,7 @@
 """Proteções antiabuso do transporte HTTP: limite de taxa, fila e tetos.
 
-O servidor hospedado é gratuito e aberto, e a conta do Railway é paga pelo
-uso de memória e CPU. Este middleware ASGI fica na frente do FastMCP e põe
+O servidor hospedado é gratuito e aberto, e a hospedagem tem recursos
+contados. Este middleware ASGI fica na frente do FastMCP e põe
 teto no que um cliente sozinho, ou todos juntos, conseguem consumir:
 
 - requisições por IP por minuto (qualquer método);
@@ -12,7 +12,8 @@ teto no que um cliente sozinho, ou todos juntos, conseguem consumir:
 - `GET /mcp` recusado com 405: em modo stateless o servidor não oferece o
   canal servidor → cliente, e sem isso o GET fica pendurado para sempre.
 
-O IP do cliente vem de `X-Real-IP`, que a borda do Railway sobrescreve
+O IP do cliente vem de `X-Real-IP`, que a borda sobrescreve: o Caddy do
+servidor oficial (deploy/Caddyfile.mcp-compras) e a borda do Railway
 (conferido em produção: o valor mandado pelo cliente é descartado). Atrás de
 outra borda, aponte `ANTIABUSO_CABECALHO_IP` para o cabeçalho que ela
 controla; de cabeçalhos com lista, como `X-Forwarded-For`, vale o último
