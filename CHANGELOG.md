@@ -23,6 +23,8 @@ Nenhuma tool mudou.
   firewall — há redes de órgão público que barram `*.dadosabertos.dev`),
   a ponte passa para o outro endereço oficial e fica nele. Com endereço
   próprio configurado, não há reserva. `server.json` lista os dois.
+- **Ícone próprio da extensão** — documento e lupa; a fonte é `icon.svg`.
+  O ícone anterior não era uma arte do projeto e foi substituído.
 
 ### Added
 
