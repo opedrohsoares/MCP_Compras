@@ -5,6 +5,18 @@ real contra o servidor em produção (Railway + Redis até a v0.4.1;
 servidor próprio no Brasil desde a v0.4.2) e validado por probe direto
 ao upstream antes do fix.
 
+## [0.4.3] — 2026-12-23
+
+O repositório passou para a conta `opedrohsoares` no GitHub. Nenhuma tool
+mudou. Primeira versão no PyPI e no registro MCP desde a 0.4.0: inclui o
+que está descrito em 0.4.1 e 0.4.2.
+
+### Changed
+
+- **Nome no registro MCP:** `io.github.opedrohsoares/mcp-compras` (antes
+  `io.github.opedrosoares/mcp-compras`).
+- **Links do GitHub** apontam para `opedrohsoares/MCP_Compras`.
+
 ## [0.4.2] — 2026-10-31
 
 O servidor público saiu do Railway para um servidor próprio no Brasil.
