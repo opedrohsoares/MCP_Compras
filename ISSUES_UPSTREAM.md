@@ -255,7 +255,7 @@ Adicionamos `User-Agent: Mozilla/5.0 ... compras-mcp/0.2.13` no cliente. Não co
 ## Contato
 
 Pedro Soares · pedrohsoares.adv@gmail.com
-Projeto open-source: <https://github.com/opedrosoares/MCP_Compras>
+Projeto open-source: <https://github.com/opedrohsoares/MCP_Compras>
 
 === ATÉ AQUI ===
 

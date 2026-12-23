@@ -229,7 +229,7 @@ a confirmar/refutar essas reproduções, fico à disposição.
 
 ---
 
-**Cliente afetado:** [compras-mcp](https://github.com/opedrosoares/MCP_Compras)
+**Cliente afetado:** [compras-mcp](https://github.com/opedrohsoares/MCP_Compras)
 v0.2.13 (commit `e464470`)
 **Documentação interna dos bugs:** `CHANGELOG.md` releases v0.2.4, v0.2.7,
 v0.2.8 e bloco "Aviso operacional" no `README.md`.

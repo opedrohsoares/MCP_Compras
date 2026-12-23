@@ -14,7 +14,7 @@
 
 - **HTTP remoto**: <https://mcp-compras.up.railway.app/mcp>
 - **`.mcpb` local**: `dist/compras.mcpb` (72 KB) — duplo-clique no Claude Desktop.
-- **Source**: <https://github.com/opedrosoares/MCP_Compras>
+- **Source**: <https://github.com/opedrohsoares/MCP_Compras>
 
 ## Métricas de qualidade
 
@@ -85,7 +85,7 @@ Confirmados via probe direto, com workaround/aviso embutido nas tools:
 
 ## Changelog completo
 
-Veja [`CHANGELOG.md`](https://github.com/opedrosoares/MCP_Compras/blob/main/CHANGELOG.md) para o histórico detalhado das 13 releases.
+Veja [`CHANGELOG.md`](https://github.com/opedrohsoares/MCP_Compras/blob/main/CHANGELOG.md) para o histórico detalhado das 13 releases.
 
 ## Agradecimento
 

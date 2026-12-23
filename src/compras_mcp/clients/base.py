@@ -108,7 +108,7 @@ class BaseAsyncClient:
         self.max_retries = max_retries
         self._default_headers = {
             "Accept": "application/json",
-            "User-Agent": "compras-mcp/0.2.0 (+https://github.com/opedrosoares/MCP_Compras)",
+            "User-Agent": "compras-mcp/0.2.0 (+https://github.com/opedrohsoares/MCP_Compras)",
             **(headers or {}),
         }
         self._client: httpx.AsyncClient | None = None

@@ -106,7 +106,7 @@ A chave é a mesma, idêntica, válida.
 
 Estou construindo um servidor MCP (Model Context Protocol) para
 auxiliar analistas de licitação a consultar bases públicas:
-[opedrosoares/MCP_Compras](https://github.com/opedrosoares/MCP_Compras).
+[opedrohsoares/MCP_Compras](https://github.com/opedrohsoares/MCP_Compras).
 
 Durante 9 baterias E2E sequenciais, o bloqueio do WAF disparou em
 **100% das chamadas** com UA padrão do httpx ao longo de pelo menos
@@ -129,8 +129,8 @@ posso descrever o caso em mais detalhe.
 ---
 
 **Cliente afetado:**
-[compras-mcp v0.2.13](https://github.com/opedrosoares/MCP_Compras)
+[compras-mcp v0.2.13](https://github.com/opedrohsoares/MCP_Compras)
 **Mitigação aplicada:** commit
-[e464470](https://github.com/opedrosoares/MCP_Compras/commit/e464470)
+[e464470](https://github.com/opedrohsoares/MCP_Compras/commit/e464470)
 "fix v0.2.13: UA browser-like no TransparenciaClient (95% menos WAF
 block)"

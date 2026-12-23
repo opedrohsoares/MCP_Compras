@@ -104,7 +104,7 @@ function trocarParaReserva(motivo) {
   reserva = "";
 }
 
-const USER_AGENT = "compras-mcpb-bridge (+https://github.com/opedrosoares/MCP_Compras)";
+const USER_AGENT = "compras-mcpb-bridge (+https://github.com/opedrohsoares/MCP_Compras)";
 
 // ---------------------------------------------------------------- estado
 

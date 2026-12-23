@@ -69,7 +69,7 @@ def _base_url(api: str, settings: Settings) -> str:
 def _headers(api: str, settings: Settings, accept: str = "application/json") -> dict[str, str]:
     headers = {
         "Accept": accept,
-        "User-Agent": "compras-mcp-probe/1.0 (+https://github.com/opedrosoares/MCP_Compras)",
+        "User-Agent": "compras-mcp-probe/1.0 (+https://github.com/opedrohsoares/MCP_Compras)",
     }
     if api == "transparencia" and settings.transparencia_api_key:
         headers["chave-api-dados"] = settings.transparencia_api_key
