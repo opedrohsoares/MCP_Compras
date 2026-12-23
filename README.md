@@ -119,4 +119,4 @@ local — ver [Changelog](CHANGELOG.md).
 
 <!-- Prova de propriedade do MCP Registry oficial: o validador procura este
      token na long_description publicada no PyPI. Não remover. -->
-<!-- mcp-name: io.github.opedrosoares/mcp-compras -->
+<!-- mcp-name: io.github.opedrohsoares/mcp-compras -->

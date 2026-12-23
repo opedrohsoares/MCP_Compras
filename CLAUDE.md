@@ -159,7 +159,7 @@ efêmero do Actions:
 
 1. GitHub Release com o `.mcpb`
 2. PyPI (`compras-mcp`)
-3. Registry oficial (`io.github.opedrosoares/mcp-compras`)
+3. Registry oficial (`io.github.opedrohsoares/mcp-compras`)
 
 A versão vive em **cinco** lugares (`pyproject.toml`,
 `src/compras_mcp/__init__.py`, `manifest.json`, e duas vezes em `server.json` —
